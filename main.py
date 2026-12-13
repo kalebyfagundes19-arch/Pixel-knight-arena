@@ -27,17 +27,14 @@
 # ============================================================================
 import json as _json
 import random as _random
+import select as _select
+import socket as _socket
 import sys as _sys
-try:
-    import select as _select
-    import socket as _socket
-    import threading as _threading
-except ImportError:
-    _select = _socket = _threading = None
+import threading as _threading
 
 _SRV_MAX_ROOMS = 50
 _srv_rooms = {}      # id -> {"name": str, "conn": socket de quem criou a sala}
-_srv_lock = _threading.Lock() if _threading else None
+_srv_lock = _threading.Lock()
 
 
 def _srv_send(conn, msg):
@@ -166,21 +163,13 @@ import random
 import array
 import json
 import queue
+import socket
+import threading
 import time
 import zlib
-try:
-    import socket
-except ImportError:  # navegador sem sockets: só o modo online fica desativado
-    socket = None
-try:
-    import threading
-except ImportError:
-    threading = None
 
 IS_ANDROID = ("ANDROID_ARGUMENT" in os.environ) or (
     "ANDROID_ROOT" in os.environ and "ANDROID_DATA" in os.environ)
-
-IS_WEB = (sys.platform == "emscripten") or hasattr(sys, "_emscripten_info")
 
 import pygame
 
@@ -3386,9 +3375,6 @@ class Game:
 
     # ------------------------------------------------------------- lobby
     def to_lobby(self):
-        if IS_WEB:
-            self.net_msg = "ONLINE SÓ NO APP (NÃO FUNCIONA NO NAVEGADOR)"
-            return
         self.close_lobby()
         self.state = "lobby"
         self.net_msg = ""
