@@ -1,0 +1,35 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git zip unzip openjdk-17-jdk
+          pip3 install --user buildozer cython
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Baixar o SDK (primeira etapa, pode falhar)
+        run: echo y | buildozer -v android debug || true
+
+      - name: Trocar a versão do build-tools
+        run: |
+          grep -rl --include=*.py '38.0.0rc1' .buildozer "$HOME/.local/lib" 2>/dev/null | xargs -r sed -i 's/38\.0\.0rc1/33.0.2/g' || true
+
+      - name: Compilar o APK
+        run: echo y | buildozer -v android debug
+
+      - name: Guardar o APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pixel-knight-arena-apk
+          path: bin/*.apk
