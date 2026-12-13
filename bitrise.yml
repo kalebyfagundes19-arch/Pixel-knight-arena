@@ -1,0 +1,25 @@
+format_version: "13"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: other
+
+trigger_map:
+- push_branch: "*"
+  workflow: build_apk
+
+workflows:
+  build_apk:
+    steps:
+    - git-clone@8: {}
+    - script@1:
+        title: Compilar o APK com Buildozer
+        inputs:
+        - content: |-
+            #!/usr/bin/env bash
+            set -ex
+            sudo apt-get update
+            sudo apt-get install -y build-essential git zip unzip openjdk-17-jdk
+            pip3 install --user buildozer cython
+            export PATH="$HOME/.local/bin:$PATH"
+            buildozer -v android debug
+            cp bin/*.apk "$BITRISE_DEPLOY_DIR/"
+    - deploy-to-bitrise-io@2: {}
