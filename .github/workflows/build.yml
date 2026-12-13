@@ -1,0 +1,63 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git zip unzip
+          pip3 install --user buildozer cython
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Criar buildozer.spec
+        run: |
+          cat > buildozer.spec << 'SPEC'
+          [app]
+          title = Pixel Knight Arena
+          package.name = pixelknightarena
+          package.domain = com.kalebyfagundes
+          source.dir = .
+          source.include_exts = py,png,jpg,wav,ogg,ttf
+          version = 1.0
+          requirements = python3,pygame
+          orientation = landscape
+          fullscreen = 1
+          android.permissions = INTERNET,ACCESS_NETWORK_STATE
+          android.api = 33
+          android.minapi = 21
+          android.build_tools_version = 33.0.2
+          android.archs = arm64-v8a
+          android.accept_sdk_license = True
+
+          [buildozer]
+          log_level = 2
+          warn_on_root = 1
+          SPEC
+
+      - name: Compilar APK
+        run: |
+          # O buildozer pede build-tools 38.0.0rc1, que não existe: trocar por 33.0.2
+          fix_bt() { grep -rl --include=*.py --include=*.cfg --include=*.spec --include=*.txt --include=*.json '38\.0\.0rc1' "$@" 2>/dev/null | xargs -r sed -i 's/38\.0\.0rc1/33.0.2/g' || true; }
+          fix_bt "$HOME/.local/lib" "$PWD"
+          echo y | buildozer -v android debug || true
+          fix_bt "$PWD" "$HOME/.local/lib"
+          echo y | buildozer -v android debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixel-knight-arena-apk
+          path: bin/*.apk
